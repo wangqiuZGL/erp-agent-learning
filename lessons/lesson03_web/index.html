@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ERP Agent · 流式对话</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #f3f5f2; color: #24362c; font: 16px/1.7 system-ui, sans-serif; }
+    main { max-width: 800px; margin: 60px auto; padding: 0 24px; }
+    .eyebrow { color: #53765f; font-size: 13px; letter-spacing: 2px; }
+    h1 { font-size: 32px; margin: 10px 0; }
+    .muted { color: #657369; font-size: 14px; }
+    form, .response { background: white; border: 1px solid #dce4dc; border-radius: 14px; padding: 24px; margin-top: 24px; }
+    label { display: block; font-weight: 600; margin-bottom: 12px; }
+    textarea { width: 100%; min-height: 110px; resize: vertical; padding: 12px; border: 1px solid #becdbf; border-radius: 8px; font: inherit; }
+    textarea:focus { outline: 2px solid #53765f; outline-offset: 2px; }
+    .actions { display: flex; align-items: center; gap: 16px; margin-top: 16px; }
+    button { padding: 10px 20px; border: 0; border-radius: 8px; background: #29593d; color: white; font: inherit; cursor: pointer; }
+    button:disabled { opacity: .5; cursor: wait; }
+    #answer { white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 0; }
+    @media (max-width: 600px) { main { margin-top: 28px; } h1 { font-size: 26px; } }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">ERP AGENT / LESSON 03</div>
+    <h1>让模型的回答，出现在网页上。</h1>
+    <p class="muted">本课实现单次流式问答。每次发送独立处理，ERP 工具将在后续课程接入。</p>
+    <form id="chat">
+      <label for="message">输入你的问题</label>
+      <textarea id="message" maxlength="2000" required>用三点说明采购比价时需要关注哪些因素。</textarea>
+      <div class="actions">
+        <button id="send" type="submit">发送问题</button>
+        <span id="status" class="muted" role="status">准备就绪</span>
+      </div>
+    </form>
+    <section class="response" aria-label="模型回答">
+      <strong>模型回答</strong>
+      <div id="answer" aria-live="polite">发送后，回答会逐段显示在这里。</div>
+    </section>
+  </main>
+  <script>
+    const form = document.querySelector('#chat');
+    const message = document.querySelector('#message');
+    const answer = document.querySelector('#answer');
+    const button = document.querySelector('#send');
+    const status = document.querySelector('#status');
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault(); // 阻止表单提交导致整页刷新。
+      const question = message.value.trim();
+      if (!question || button.disabled) return;
+      button.disabled = true;
+      answer.textContent = '';
+      status.textContent = '正在连接模型…';
+      let reader;
+      try {
+        const response = await fetch('/api/chat/stream', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: question }),
+        });
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(typeof error.detail === 'string' ? error.detail : '请求参数不正确。');
+        }
+
+        reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        let completed = false;
+        while (!completed) {
+          const { value, done } = await reader.read();
+          if (done) throw new Error('连接提前结束，请重试。');
+          // 网络读取的块不一定是完整事件，先解码、累积，再按空行拆分。
+          buffer += decoder.decode(value, { stream: true });
+          let boundary;
+          while ((boundary = buffer.indexOf('\n\n')) !== -1) {
+            const frame = buffer.slice(0, boundary);
+            buffer = buffer.slice(boundary + 2);
+            const lines = frame.split('\n');
+            const type = lines.find(line => line.startsWith('event: '))?.slice(7);
+            const data = JSON.parse(lines.find(line => line.startsWith('data: ')).slice(6));
+            if (type === 'token') {
+              answer.textContent += data.content; // 作为文本显示，不解析为 HTML。
+              status.textContent = '正在生成…';
+            } else if (type === 'done') {
+              status.textContent = '回答完成';
+              completed = true;
+              break;
+            } else if (type === 'error') {
+              throw new Error(data.message);
+            }
+          }
+        }
+      } catch (error) {
+        status.textContent = error.message;
+        if (!answer.textContent) answer.textContent = '暂未获得回答。';
+      } finally {
+        if (reader) {
+          await reader.cancel().catch(() => {});
+          reader.releaseLock();
+        }
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
