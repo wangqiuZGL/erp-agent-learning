@@ -7,6 +7,7 @@
 - [第一课：Agent 最小架构、Function Calling 与 MCP](notes/lesson01.md)
 - [第二课：最小大模型调用](notes/lesson02.md) · [代码](lessons/lesson02_minimal_llm.py)
 - [第三课：FastAPI 与 SSE 网页流式对话](notes/lesson03.md) · [后端](lessons/lesson03_web/app.py) · [页面](lessons/lesson03_web/index.html)
+- [前三课面试简答](notes/interview-basics.md)：Agent、模型调用、TextDecoder、yield、异步与 SSE。
 
 ## 运行第二课（Windows PowerShell）
 
