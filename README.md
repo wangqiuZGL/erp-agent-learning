@@ -8,6 +8,7 @@
 - [第二课：最小大模型调用](notes/lesson02.md) · [代码](lessons/lesson02_minimal_llm.py)
 - [第三课：FastAPI 与 SSE 网页流式对话](notes/lesson03.md) · [后端](lessons/lesson03_web/app.py) · [页面](lessons/lesson03_web/index.html)
 - [第四课：最小 Function Calling](notes/lesson04.md) · [代码](lessons/lesson04_function_calling.py)
+- [第五课：MCP 工具发现与调用](notes/lesson05.md) · [代码](lessons/lesson05_mcp) · [时序图](figures/lesson05-mcp-sequence.md)
 - [前三课面试简答](notes/interview-basics.md)：Agent、模型调用、TextDecoder、yield、异步与 SSE。
 
 ## 运行第二课（Windows PowerShell）
@@ -47,3 +48,20 @@ Copy-Item .env.example .env
 ```
 
 工具使用明确标注的模拟库存（BP-001 为 30 件，BP-002 为 0 件）；模型调用是真实 API 调用。终端展示模型提出的参数、Python 工具执行结果和模型最终回答。本课独立演示工具调用闭环，尚未接入第三课网页、真实 ERP 或 MCP。
+
+## 运行第五课（独立 Python 3.11+ 环境）
+
+前四课环境可以保留。以下命令使用 uv 安装独立Python并创建 `.venv-mcp`；若已有Python3.11+，也可直接用该解释器创建虚拟环境后安装 `requirements-mcp.txt`。
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install uv
+.\.venv\Scripts\python.exe -m uv python install 3.11
+.\.venv\Scripts\python.exe -m uv venv .venv-mcp --python 3.11
+.\.venv\Scripts\python.exe -m uv pip install --python .venv-mcp\Scripts\python.exe -r requirements-mcp.txt
+# 不访问模型：先检查MCP工具发现和执行
+.\.venv-mcp\Scripts\python.exe -X utf8 lessons\lesson05_mcp\client.py --inspect
+# 完整模型调用：复用根目录.env
+.\.venv-mcp\Scripts\python.exe -X utf8 lessons\lesson05_mcp\client.py
+```
+
+默认由客户端启动stdio Server子进程，无需单独开服务。HTTP进阶模式、时序图及面试简答见第五课笔记。当前Server查询模拟库存，尚未接入真实ERP。

@@ -1,0 +1,7 @@
+# 第五课环境：Python 3.11+，与前四课的 Python 3.9 环境分开。
+-r requirements.txt
+mcp==1.26.0
+jsonschema>=4.20,<5
+# 与固定SDK版本配套，避免更新的settings行为影响教学环境。
+pydantic>=2.11,<2.13
+pydantic-settings>=2.5,<2.13
