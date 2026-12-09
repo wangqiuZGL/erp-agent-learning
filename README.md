@@ -9,6 +9,7 @@
 - [第三课：FastAPI 与 SSE 网页流式对话](notes/lesson03.md) · [后端](lessons/lesson03_web/app.py) · [页面](lessons/lesson03_web/index.html)
 - [第四课：最小 Function Calling](notes/lesson04.md) · [代码](lessons/lesson04_function_calling.py)
 - [第五课：MCP 工具发现与调用](notes/lesson05.md) · [代码](lessons/lesson05_mcp) · [时序图](figures/lesson05-mcp-sequence.md)
+- [第六课：多步 Agent Loop 与调用护栏](notes/lesson06.md) · [代码](lessons/lesson06_agent_loop) · [流程图](figures/lesson06-agent-loop.md)
 - [前三课面试简答](notes/interview-basics.md)：Agent、模型调用、TextDecoder、yield、异步与 SSE。
 
 ## 运行第二课（Windows PowerShell）
@@ -65,3 +66,15 @@ Copy-Item .env.example .env
 ```
 
 默认由客户端启动stdio Server子进程，无需单独开服务。HTTP进阶模式、时序图及面试简答见第五课笔记。当前Server查询模拟库存，尚未接入真实ERP。
+
+## 运行第六课
+
+复用第五课 `.venv-mcp` 环境和根目录 `.env`，无需安装新依赖：
+
+```powershell
+.\.venv-mcp\Scripts\python.exe -X utf8 -m lessons.lesson06_agent_loop.client
+# 离线检查循环控制，不调用模型
+.\.venv-mcp\Scripts\python.exe -X utf8 -m unittest lessons.lesson06_agent_loop.test_loop -v
+```
+
+三个工具依次提供模拟库存、确定性缺口计算和模拟供应商报价。默认最多6次模型请求、8次工具尝试，总超时180秒；可用 `--max-model-calls` 和 `--max-tool-calls` 调整次数上限。本课尚未整合网页，也没有下单能力。
