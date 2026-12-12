@@ -10,6 +10,7 @@
 - [第四课：最小 Function Calling](notes/lesson04.md) · [代码](lessons/lesson04_function_calling.py)
 - [第五课：MCP 工具发现与调用](notes/lesson05.md) · [代码](lessons/lesson05_mcp) · [时序图](figures/lesson05-mcp-sequence.md)
 - [第六课：多步 Agent Loop 与调用护栏](notes/lesson06.md) · [代码](lessons/lesson06_agent_loop) · [流程图](figures/lesson06-agent-loop.md)
+- [第七课：AI 任务规划与程序执行边界](notes/lesson07.md) · [代码](lessons/lesson07_planning) · [职责图](figures/lesson07-responsibilities.md) · [参数时序图](figures/lesson07-data-binding.md)
 - [前三课面试简答](notes/interview-basics.md)：Agent、模型调用、TextDecoder、yield、异步与 SSE。
 
 ## 运行第二课（Windows PowerShell）
@@ -78,3 +79,20 @@ Copy-Item .env.example .env
 ```
 
 三个工具依次提供模拟库存、确定性缺口计算和模拟供应商报价。默认最多6次模型请求、8次工具尝试，总超时180秒；可用 `--max-model-calls` 和 `--max-tool-calls` 调整次数上限。本课尚未整合网页，也没有下单能力。
+
+## 运行第七课
+
+复用 `.venv-mcp`，安装LangGraph后运行：
+
+```powershell
+.\.venv\Scripts\python.exe -m uv pip install --python .venv-mcp\Scripts\python.exe -r requirements-graph.txt
+.\.venv-mcp\Scripts\python.exe -X utf8 -m lessons.lesson07_planning.client
+# 更换目标，看AI生成不同长度的计划
+.\.venv-mcp\Scripts\python.exe -X utf8 -m lessons.lesson07_planning.client "只查库存，不需要计算缺口，也不要查询供应商。"
+# AI计划3步，程序因库存足够跳过后续查询
+.\.venv-mcp\Scripts\python.exe -X utf8 -m lessons.lesson07_planning.client --demand 10
+# 无模型调用的控制逻辑测试
+.\.venv-mcp\Scripts\python.exe -X utf8 -m unittest lessons.lesson07_planning.test_workflow -v
+```
+
+AI生成计划，程序校验参数来源并控制执行；日志明确标注AI与程序。已确认参数通过 `--part-code`、`--demand`、`--max-lead-days` 提供，默认使用BP-001/100件/7天；本课没有自然语言参数抽取、持久化恢复或写操作。
